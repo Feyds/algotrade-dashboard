@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algorithmic Trading Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background-color: #0A1128;
+            color: #E2E8F0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .card {
+            background-color: #0d1530;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 10px;
+        }
+        .text-accent { color: #3B82F6; }
+        .text-muted { color: #086bf6 !important; font-weight: 500; }
+        h6.text-muted { color: #004ba7 !important; letter-spacing: 1px; }
+        h4 { color: #ffffff; font-weight: bold; }
+        .signal-buy { color: #10B981; font-weight: bold; }
+        .signal-sell { color: #EF4444; font-weight: bold; }
+        .signal-hold { color: #F59E0B; font-weight: bold; }
+        #chart-container {
+            position: relative;
+            height: 50vh;
+            width: 100%;
+        }
+        .form-select {
+            background-color: #0A1128;
+            color: #E2E8F0;
+            border: 1px solid #3B82F6;
+        }
+        .form-select:focus {
+            background-color: #0A1128;
+            color: #ffffff;
+            border-color: #60A5FA;
+            box-shadow: 0 0 0 0.25rem rgba(59, 130, 246, 0.25);
+        }
+        .btn-analyze {
+            background-color: #3B82F6;
+            color: white;
+            font-weight: bold;
+            border: none;
+        }
+        .btn-analyze:hover {
+            background-color: #2563EB;
+            color: white;
+        }
+    </style>
+</head>
+<body class="py-5">
+
+<div class="container">
+    <header class="mb-4 border-bottom border-secondary pb-3 text-center text-md-start">
+        <h1 class="display-5 fw-bold"><span class="text-accent">Algo</span>Trade Dashboard</h1>
+        <p class="lead text-muted">Real-time Moving Average (SMA) Crossover Strategy</p>
+    </header>
+
+<div class="row mb-5 justify-content-center">
+        <div class="col-md-6">
+            <div class="card p-3">
+                <div class="input-group">
+                    <input type="text" class="form-control" id="asset-selector" placeholder="Örn: BTC-USD, AAPL, TSLA, MSFT..." value="BTC-USD" style="background-color: #0A1128; color: #E2E8F0; border: 1px solid #3B82F6;">
+                    
+                    <button class="btn btn-analyze px-4" onclick="fetchAndAnalyze()">Analiz Et</button>
+                </div>
+                <small class="text-muted mt-2 text-center">Enter the stock or cryptocurrency symbol you want (Example: ETH-USD, NVDA)</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-3">
+            <div class="card p-3 text-center">
+                <h6 class="text-muted">Asset</h6>
+                <h3 id="asset-name" class="text-muted">--</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 text-center">
+                <h6 class="text-muted">Latest Close Price</h6>
+                <h3 id="latest-price" class="text-muted">$--</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 text-center">
+                <h6 class="text-muted">Algorithm Status</h6>
+                <h3 id="current-signal" class="text-muted">--</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 text-center">
+                <h6 class="text-muted">Last Updated</h6>
+                <p id="last-updated" class="mb-0 mt-2 text-muted">--</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card p-4">
+                <h4 class="mb-4">Price Action & Moving Averages</h4>
+                <div id="chart-container">
+                    <canvas id="tradingChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let tradingChartInstance = null;
+
+    async function fetchAndAnalyze() {
+        const selectedTicker = document.getElementById('asset-selector').value;
+ 
+        document.getElementById('asset-name').innerText = "Loading...";
+        document.getElementById('latest-price').innerText = "...";
+        document.getElementById('current-signal').innerText = "...";
+        document.getElementById('current-signal').className = '';
+
+        try {
+            const response = await fetch(`http://127.0.0.1:5000/api/analyze?ticker=${selectedTicker}`);
+            
+            if (!response.ok) {
+                throw new Error("API ERROR");
+            }
+            
+            const jsonData = await response.json();
+
+            if (jsonData.error) {
+                alert(jsonData.error);
+                return;
+            }
+
+            const dataPoints = jsonData.data;
+            const lastData = dataPoints[dataPoints.length - 1];
+
+            document.getElementById('asset-name').innerText = jsonData.ticker;
+            document.getElementById('latest-price').innerText = "$" + lastData.close.toLocaleString();
+            document.getElementById('last-updated').innerText = jsonData.last_updated;
+
+            const signalEl = document.getElementById('current-signal');
+            signalEl.innerText = lastData.signal;
+            if (lastData.signal === 'BUY') signalEl.className = 'signal-buy';
+            else if (lastData.signal === 'SELL') signalEl.className = 'signal-sell';
+            else signalEl.className = 'signal-hold';
+
+            const dates = dataPoints.map(item => item.date);
+            const prices = dataPoints.map(item => item.close);
+            const sma10 = dataPoints.map(item => item.sma_10);
+            const sma20 = dataPoints.map(item => item.sma_20);
+
+            if (tradingChartInstance) {
+                tradingChartInstance.destroy();
+            }
+
+            const ctx = document.getElementById('tradingChart').getContext('2d');
+            tradingChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        {
+                            label: 'Close Price',
+                            data: prices,
+                            borderColor: '#ffffff',
+                            borderWidth: 2,
+                            tension: 0.1,
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'SMA 10 (Short Term)',
+                            data: sma10,
+                            borderColor: '#10B981', 
+                            borderWidth: 1.5,
+                            borderDash: [5, 5],
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'SMA 20 (Long Term)',
+                            data: sma20,
+                            borderColor: '#EF4444', 
+                            borderWidth: 1.5,
+                            borderDash: [5, 5],
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { labels: { color: '#E2E8F0' } } },
+                    scales: {
+                        x: { ticks: { color: '#94A3B8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                        y: { ticks: { color: '#94A3B8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    }
+                }
+            });
+
+        } catch (error) {
+            console.error("Connection error:", error);
+            document.getElementById('asset-name').innerText = "Connection Error";
+            alert("API ERROR. Be sure that your Python (Flask) server is running.");
+        }
+    }
+
+    window.onload = fetchAndAnalyze;
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
