@@ -36,4 +36,4 @@ The core strategy implemented is the **SMA Crossover (10-Day vs. 20-Day)**, whic
 
 4. Open the 'dashboard.html' file using a local web server (e.g., Live Server extension in VS Code).
   (Opening the HTML file directly by double-clicking will cause CORS errors since it needs to communicate with the local API).
-5. Enter a ticker symbol in the search bar and click "Analiz Et" to see real-time algorithmic processing!
+5. Enter a ticker symbol in the search bar and click "Analyze" to see real-time algorithmic processing!
