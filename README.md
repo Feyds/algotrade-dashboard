@@ -32,7 +32,7 @@ The core strategy implemented is the **SMA Crossover (10-Day vs. 20-Day)**, whic
    ```bash
    python trading_engine.py
    ```
-   (The terminal should indicate that the server is running on ```http://127.0.0.1:5000```).
+   (The terminal should indicate that the server is running on `http://127.0.0.1:5000`).
 
 4. Open the 'dashboard.html' file using a local web server (e.g., Live Server extension in VS Code).
   (Opening the HTML file directly by double-clicking will cause CORS errors since it needs to communicate with the local API).
